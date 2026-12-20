@@ -1,5 +1,7 @@
 import { getWordCount } from './postStats';
 
+export const SHUOSHUO_LIMIT = 5;
+
 const clock = new Intl.DateTimeFormat('sv-SE', {
 	timeZone: 'America/Indiana/Indianapolis',
 	dateStyle: 'short',
@@ -10,7 +12,7 @@ export function localTime(date = new Date()) {
 	return clock.format(date).slice(0, 16);
 }
 
-// Entries are appended in posting order. Only totals survive beyond the latest five.
+// Entries are appended in posting order. Older entries still count toward the heatmap.
 export function snapshot(markdown: string) {
 	const parts = markdown.replaceAll('\r\n', '\n').split(/^## (\d{4}-\d\d-\d\d \d\d:\d\d)[ \t]*$/m);
 	if (parts[0].trim()) throw new Error('Expected ## YYYY-MM-DD HH:mm before the first 说说');
@@ -25,7 +27,7 @@ export function snapshot(markdown: string) {
 		}
 		counts[day] = (counts[day] ?? 0) + Math.max(1, getWordCount(text));
 		recent.unshift({ time, text });
-		if (recent.length > 5) recent.pop();
+		if (recent.length > SHUOSHUO_LIMIT) recent.pop();
 	}
 	return { recent, counts };
 }

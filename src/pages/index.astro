@@ -5,7 +5,7 @@ import BlogHeatmap from '../components/BlogHeatmap.astro';
 import SiteLayout from '../components/SiteLayout.astro';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 import { getWordCount } from '../utils/postStats';
-import { localTime, snapshot } from '../utils/shuoshuo';
+import { localTime, SHUOSHUO_LIMIT, snapshot } from '../utils/shuoshuo';
 import markdown from '../shuoshuo.md?raw';
 
 const params = Astro.url.searchParams;
@@ -58,7 +58,10 @@ for (const d = new Date(start); d <= new Date(rangeEnd); d.setUTCDate(d.getUTCDa
 	<body>
 		<SiteLayout>
 			<section class="page-panel" data-pagefind-ignore>
-				<h1>说说</h1>
+				<header>
+					<h1>说说</h1>
+					<small>仅展示最近 {SHUOSHUO_LIMIT} 条</small>
+				</header>
 				{feed.recent.length === 0 && <p>还没发过说说。先去看看<a href="/articles">文章</a>吧。</p>}
 				{feed.recent.map(({ time, text }, index) => (
 					<article id={'note-' + index}>
@@ -73,7 +76,15 @@ for (const d = new Date(start); d <= new Date(rangeEnd); d.setUTCDate(d.getUTCDa
 </html>
 
 <style>
-	h1 { font-size: 1.65rem; margin: 0 0 1.25rem; }
+	header {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.85rem;
+		margin-bottom: 1.25rem;
+	}
+	h1 { font-size: 1.65rem; margin: 0; }
+	small { color: rgba(var(--gray-dark), 0.68); font-size: 0.85rem; }
 	article { scroll-margin-top: 2rem; }
 	article + article {
 		margin-top: 1.4rem;
