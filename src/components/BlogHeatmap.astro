@@ -18,7 +18,7 @@ const hasActivity = data.days.some((d) => d.totalWords > 0);
 ---
 
 <section class="meta-card heatmap-card">
-	<div class="heatmap-header">
+	<div class="writing-header">
 		<p class="eyebrow">Writing cadence</p>
 		<h2>写作热力图</h2>
 		<p class="subtext">近 12 个月的文章和说说 · 颜色越深，写得越多</p>
@@ -32,14 +32,6 @@ const hasActivity = data.days.some((d) => d.totalWords > 0);
 <style>
 	.heatmap-card {
 		margin-top: 1.5rem;
-	}
-	.heatmap-header h2 {
-		margin: 0 0 0.15rem 0;
-	}
-	.subtext {
-		margin: 0 0 0.5rem 0;
-		color: rgba(var(--gray-dark), 0.72);
-		font-size: 0.95rem;
 	}
 	.heatmap-chart {
 		width: 100%;

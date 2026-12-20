@@ -55,7 +55,8 @@ h6 {
 h1 {
 	font-size: 3.052em;
 }
-h2 {
+h2,
+.writing-header h1 {
 	font-size: 2.441em;
 }
 h3 {
@@ -158,6 +159,20 @@ hr {
 	box-shadow: 0 10px 30px rgba(var(--black), 0.04);
 	font-size: 0.95rem;
 	color: rgba(var(--gray-dark), 0.85);
+}
+
+.writing-header {
+	font-size: 0.95rem;
+}
+
+.writing-header :is(h1, h2) {
+	margin: 0 0 0.15rem;
+}
+
+.writing-header .subtext {
+	margin: 0 0 0.5rem;
+	color: rgba(var(--gray-dark), 0.72);
+	font-size: 0.95rem;
 }
 
 .eyebrow {
