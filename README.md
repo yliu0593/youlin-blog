@@ -1,5 +1,19 @@
 # Youlin Blog
 
+## 说说
+
+Ask Codex “发条说说” followed by the exact text. Preserve the wording and line breaks.
+
+Append each entry to `src/shuoshuo.md` with an Indianapolis timestamp, then publish through the usual Git workflow. For example
+
+```md
+## 2026-12-20 16:30
+
+今天突然很想念以前在豆瓣乱发广播的日子。
+```
+
+The homepage shows the last five entries, newest first. All entries count toward the heatmap. The full file is public on GitHub. Entries stay out of the archive, site search, and RSS.
+
 ## Photo-first writing workflow
 
 Use `blog-inbox/` as the one-post-at-a-time draft space.
