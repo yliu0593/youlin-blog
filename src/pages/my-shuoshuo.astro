@@ -1,0 +1,144 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import SiteLayout from '../components/SiteLayout.astro';
+import { SITE_TITLE } from '../consts';
+import { archiveEntries } from '../utils/shuoshuo';
+import { COOKIE_NAME, SESSION_SECONDS, MIN_PASSWORD_LENGTH, passwordMatches, makeSession, validSession } from '../utils/archiveAuth';
+import markdown from '../shuoshuo.md?raw';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+Astro.response.headers.set('Referrer-Policy', 'same-origin');
+Astro.response.headers.set('X-Frame-Options', 'DENY');
+
+const route = '/my-shuoshuo';
+const password = process.env.SHUOSHUO_ARCHIVE_PASSWORD ?? '';
+const configured = password.length >= MIN_PASSWORD_LENGTH && password.length <= 256;
+const cookieOptions = {
+	path: route, httpOnly: true,
+	secure: import.meta.env.PROD || Astro.url.protocol === 'https:',
+	sameSite: 'strict' as const, maxAge: SESSION_SECONDS,
+};
+let error = '';
+if (!configured) Astro.response.status = 503;
+if (configured && Astro.request.method === 'POST') {
+	const origin = Astro.request.headers.get('Origin');
+	if (origin !== Astro.url.origin) {
+		return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+	}
+	const form = await Astro.request.formData();
+	if (form.get('action') === 'logout') {
+		Astro.cookies.delete(COOKIE_NAME, { path: route });
+		return Astro.redirect(route, 303);
+	}
+	const candidate = form.get('password');
+	if (typeof candidate === 'string' && passwordMatches(candidate, password)) {
+		Astro.cookies.set(COOKIE_NAME, makeSession(password), cookieOptions);
+		return Astro.redirect(route, 303);
+	}
+	error = '密码不正确，请重试。';
+	Astro.response.status = 401;
+}
+const authenticated = configured && validSession(Astro.cookies.get(COOKIE_NAME)?.value, password);
+const entries = authenticated ? archiveEntries(markdown) : [];
+---
+<!doctype html>
+<html lang="zh">
+	<head>
+		<BaseHead title={SITE_TITLE + ' | 说说存档'} description="个人说说存档" />
+		<meta name="robots" content="noindex, nofollow, noarchive" />
+	</head>
+	<body>
+		<div class="archive-page"><SiteLayout>
+			<section class="meta-card feed" data-pagefind-ignore>
+				<header>
+					<a href="/" class="mobile-back">← 说说主页</a>
+					<p class="eyebrow">Brain farts · Archive</p>
+					<h1>说说存档</h1>
+					<p class="subtext">{authenticated ? '所有说说 · 从最新到最早' : '仅供个人浏览'}</p>
+				</header>
+				{!configured ? (
+					<p>存档尚未启用。</p>
+				) : !authenticated ? (
+					<form action={route} method="POST" class="login-form">
+						<label for="archive-password">存档密码</label>
+						<input id="archive-password" type="password" name="password" autocomplete="current-password" required maxlength="256" />
+						<button type="submit">打开存档</button>
+						{error && <p class="error" role="alert">{error}</p>}
+						<p class="subtext">登录后此设备会记住你 90 天。</p>
+					</form>
+				) : (
+					<>
+						<div class="archive-tools">
+							<div class="search-wrap">
+								<label for="archive-search">搜索说说</label>
+								<input id="archive-search" type="search" placeholder="搜索文字或日期…" autocomplete="off" />
+							</div>
+							<form action={route} method="POST">
+								<input type="hidden" name="action" value="logout" />
+								<button type="submit" class="logout">退出</button>
+							</form>
+						</div>
+						<p class="subtext count" id="archive-count" role="status">共 {entries.length} 条</p>
+						<div id="archive-list">
+							{entries.map(({ time, text }) => (
+								<article>
+									<p>{text}</p>
+									<time datetime={time.replace(' ', 'T')}>{time}</time>
+								</article>
+							))}
+						</div>
+						<p id="archive-empty" class="subtext" hidden>没有找到匹配的说说。</p>
+					</>
+				)}
+			</section>
+		</SiteLayout></div>
+	</body>
+</html>
+<style>
+	.feed { font-size: inherit; color: rgb(var(--gray-dark)); }
+	header { margin-bottom: 1.25rem; }
+	article { scroll-margin-top: 2rem; }
+	article + article { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid rgba(var(--gray-light), 0.9); }
+	article p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-height: 1.8; }
+	time { display: block; margin-top: 0.5rem; color: rgba(var(--gray-dark), 0.68); font-size: 0.85rem; }
+	input, button { font: inherit; box-sizing: border-box; border-radius: 0.55rem; border: 1px solid rgba(var(--gray-light), 1); padding: .55rem .75rem; }
+	input { background: transparent; color: inherit; min-width: 0; width: 100%; }
+	button { cursor: pointer; background: transparent; color: inherit; white-space: nowrap; }
+	button:hover { background: rgba(var(--gray-light), 0.4); }
+	label { display: block; font-size: .9rem; margin-bottom: .4rem; }
+	.login-form { display: grid; gap: .7rem; max-width: 26rem; }
+	.login-form label { margin-bottom: 0; }
+	.login-form .subtext, .error { margin: 0; font-size: .9rem; }
+	.error { color: #b42318; }
+	.archive-tools { display: flex; align-items: end; gap: .65rem; margin-bottom: .7rem; }
+	.search-wrap { flex: 1; min-width: 0; }
+	.count { margin: 0 0 1.25rem; }
+	#archive-list article[hidden] { display: none; }
+	#archive-empty { margin-top: 1.5rem; }
+	.mobile-back { display: none; }
+	@media (max-width: 1100px) {
+		.archive-page :global(.site-shell__nav) { display: none; }
+		.mobile-back { display: inline-block; font-size: .9rem; margin-bottom: .9rem; text-decoration: none; }
+	}
+</style>
+<script>
+	const input = document.querySelector<HTMLInputElement>('#archive-search');
+	const count = document.querySelector('#archive-count');
+	const empty = document.querySelector<HTMLElement>('#archive-empty');
+	const articles = Array.from(document.querySelectorAll<HTMLElement>('#archive-list article'));
+	if (input && count && empty) {
+		const update = () => {
+			const query = input.value.trim().toLocaleLowerCase();
+			let visible = 0;
+			for (const article of articles) {
+				article.hidden = !(article.textContent ?? '').toLocaleLowerCase().includes(query);
+				if (!article.hidden) visible++;
+			}
+			count.textContent = query ? '找到 ' + visible + ' / ' + articles.length + ' 条' : '共 ' + articles.length + ' 条';
+			empty.hidden = visible !== 0 || articles.length === 0;
+		};
+		input.addEventListener('input', update);
+	}
+</script>
