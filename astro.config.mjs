@@ -10,5 +10,5 @@ export default defineConfig({
 	site: 'https://yona-blog.vercel.app',
 	output: 'server',
 	adapter: vercel(),
-	integrations: [mdx(), sitemap({ filter: (page) => !new URL(page).pathname.replace(/\/$/, "").endsWith("/my-shuoshuo") })],
+	integrations: [mdx(), sitemap({ filter: (page) => new URL(page).pathname.replace(/\/$/, "") !== "/my-shuoshuo" })],
 });
